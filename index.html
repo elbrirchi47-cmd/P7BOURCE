@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="Configurez votre réseau et connectez votre portefeuille à P7iconnect.">
+  <meta name="description" content="Entrez sur P7iconnect sans connecter de portefeuille, puis synchronisez et configurez le réseau si vous le souhaitez.">
   <link rel="icon" href="data:,">
-  <title>P7iconnect — Réglages & connexions</title>
+  <title>P7iconnect — Entrée & tableau de bord</title>
   <style>
     :root {
       color-scheme: dark;
@@ -24,6 +24,13 @@
     body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at 80% 0%, #153048 0, #0b1220 42rem); }
     button, input, select { font: inherit; }
     .shell { width: min(1060px, calc(100% - 36px)); margin: 0 auto; padding: 36px 0 60px; }
+    [hidden] { display: none !important; }
+    .entry-screen { display: grid; min-height: 100vh; place-items: center; padding: 24px; }
+    .entry-card { width: min(520px, 100%); border: 1px solid var(--line); border-radius: 22px; padding: clamp(26px, 6vw, 44px); background: #111c2e; box-shadow: 0 24px 80px #0005; text-align: center; }
+    .entry-card .brand { justify-content: center; margin-bottom: 34px; }
+    .entry-card h1 { font-size: clamp(34px, 8vw, 48px); }
+    .entry-card .intro { margin: 14px 0 24px; }
+    .entry-card .button { min-width: 190px; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
     .brand { display: flex; align-items: center; gap: 12px; color: #f5f8fc; font-weight: 750; letter-spacing: .02em; }
     .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #2dd4bf, #3b82f6); color: #07131e; font-weight: 900; }
@@ -40,7 +47,7 @@
     .nav { display: flex; gap: 18px; }
     .nav a { color: #aab9cc; font-size: 13px; text-decoration: none; }
     .nav a:hover, .nav a:focus-visible { color: var(--accent); }
-    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 0 0 18px; }
     .summary-card { min-width: 0; border: 1px solid var(--line); border-radius: 15px; padding: 17px; background: #111c2e; }
     .summary-label { color: var(--muted); font-size: 12px; }
     .summary-value { margin-top: 9px; color: #f1f5f9; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
@@ -95,7 +102,17 @@
   </style>
 </head>
 <body>
-  <div class="shell">
+  <section class="entry-screen" id="entry-screen" aria-labelledby="entry-title">
+    <div class="entry-card">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">P7</span><span>P7iconnect</span></div>
+      <p class="eyebrow">Bienvenue</p>
+      <h1 id="entry-title">Entre dans P7</h1>
+      <p class="intro">Accède au site sans connecter de portefeuille et sans lancer de synchronisation. Tu pourras configurer ces options une fois à l’intérieur.</p>
+      <button class="button primary" id="enter-site" type="button">Entrer dans P7</button>
+    </div>
+  </section>
+
+  <div class="shell" id="app-shell" hidden>
     <header>
       <div class="brand"><span class="brand-mark" aria-hidden="true">P7</span><span>P7iconnect</span></div>
       <nav class="nav" aria-label="Navigation principale">
@@ -109,6 +126,11 @@
       <p class="eyebrow">Espace personnel</p>
       <h1>Tableau de bord</h1>
       <p class="intro">Suivez votre portefeuille et l’état du réseau sélectionné. Les soldes sont lus directement depuis votre portefeuille ; aucun transfert n’est envoyé depuis cette page.</p>
+      <div class="actions">
+        <button class="button primary" id="synchronize" type="button">Synchroniser</button>
+        <a class="button secondary" href="#settings">Paramétrer</a>
+      </div>
+      <div class="result" id="sync-result" role="status" aria-live="polite">Tu peux utiliser le site sans synchroniser.</div>
 
       <section id="overview" aria-label="Vue d’ensemble">
         <div class="summary-grid">
@@ -131,6 +153,11 @@
             <div class="summary-label">Connexion RPC</div>
             <div class="summary-value" id="overview-rpc">Non testée</div>
             <div class="summary-detail" id="overview-rpc-detail">À configurer ci-dessous</div>
+          </article>
+          <article class="summary-card">
+            <div class="summary-label">Dernier bloc synchronisé</div>
+            <div class="summary-value" id="overview-block">—</div>
+            <div class="summary-detail" id="overview-block-detail">Synchronisation manuelle</div>
           </article>
         </div>
       </section>
@@ -218,6 +245,7 @@
       'use strict';
 
       const STORAGE_KEY = 'p7iconnect.settings.v1';
+      const ENTRY_KEY = 'p7iconnect.entered';
       const networks = {
         ethereum: { name: 'Ethereum Mainnet', chainId: 1, hex: '0x1' },
         sepolia: { name: 'Sepolia', chainId: 11155111, hex: '0xaa36a7' },
@@ -228,6 +256,7 @@
         settings: { network: 'ethereum', rpcUrl: '' },
         wallet: { account: '', chainId: null, balanceWei: null },
         rpc: { tested: false, ok: false },
+        sync: { lastBlock: null, syncedAt: null },
         activity: [],
         toastTimer: null
       };
@@ -286,6 +315,12 @@
         $('overview-rpc-detail').textContent = state.rpc.ok
           ? 'Point d’accès vérifié'
           : state.settings.rpcUrl ? 'Testez le point d’accès RPC' : 'À configurer ci-dessous';
+        $('overview-block').textContent = state.sync.lastBlock === null
+          ? '—'
+          : BigInt(state.sync.lastBlock).toLocaleString('fr-FR');
+        $('overview-block-detail').textContent = state.sync.syncedAt
+          ? `Synchronisé à ${new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(state.sync.syncedAt)}`
+          : 'Synchronisation manuelle';
         renderActivity();
       }
 
@@ -360,6 +395,44 @@
         return url.toString();
       }
 
+      async function rpcRequest(url, method) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] }),
+            signal: controller.signal
+          });
+          if (!response.ok) throw new Error(`Le serveur RPC répond avec le statut HTTP ${response.status}.`);
+          const payload = await response.json();
+          if (payload.error) throw new Error(payload.error.message || 'Le fournisseur RPC a refusé la requête.');
+          return payload.result;
+        } catch (error) {
+          if (error.name === 'AbortError') {
+            throw new Error('Délai dépassé (10 s). Vérifiez la disponibilité du point d’accès.');
+          }
+          if (error instanceof TypeError) {
+            throw new Error('Connexion impossible. Vérifiez l’URL et que le fournisseur autorise les requêtes depuis ce site (CORS).');
+          }
+          throw error;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
+
+      function enterSite() {
+        $('entry-screen').hidden = true;
+        $('app-shell').hidden = false;
+        try {
+          sessionStorage.setItem(ENTRY_KEY, '1');
+        } catch {
+          setResult('sync-result', 'Tu peux utiliser le site. La session ne peut pas être mémorisée par ce navigateur.');
+        }
+        window.scrollTo(0, 0);
+      }
+
       function saveSettings(event) {
         event.preventDefault();
         const network = $('network').value;
@@ -405,22 +478,12 @@
         button.textContent = 'Test en cours…';
         setStatus('rpc-status', 'rpc-status-label', 'Connexion…', 'warning');
         setResult('rpc-result', 'Vérification du réseau…');
-        const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 10000);
         try {
-          const response = await fetch(rpcUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }),
-            signal: controller.signal
-          });
-          if (!response.ok) throw new Error(`Le serveur RPC répond avec le statut HTTP ${response.status}.`);
-          const payload = await response.json();
-          if (payload.error) throw new Error(payload.error.message || 'Le fournisseur RPC a refusé la requête.');
-          if (typeof payload.result !== 'string' || !/^0x[0-9a-f]+$/i.test(payload.result)) {
+          const chainHex = await rpcRequest(rpcUrl, 'eth_chainId');
+          if (typeof chainHex !== 'string' || !/^0x[0-9a-f]+$/i.test(chainHex)) {
             throw new Error('Réponse RPC invalide : eth_chainId est absent.');
           }
-          const actualId = Number.parseInt(payload.result, 16);
+          const actualId = Number.parseInt(chainHex, 16);
           const selected = networks[network];
           if (actualId !== selected.chainId) {
             state.rpc = { tested: true, ok: false };
@@ -443,14 +506,8 @@
         } catch (error) {
           state.rpc = { tested: true, ok: false };
           setStatus('rpc-status', 'rpc-status-label', 'Échec', 'error');
-          const message = error.name === 'AbortError'
-            ? 'Délai dépassé (10 s). Vérifiez l’URL et la disponibilité de votre fournisseur RPC.'
-            : error instanceof TypeError
-              ? 'Connexion impossible. Vérifiez l’URL et que le fournisseur autorise les requêtes depuis ce site (CORS).'
-              : error.message || 'La connexion RPC a échoué.';
-          setResult('rpc-result', message, 'error');
+          setResult('rpc-result', error.message || 'La connexion RPC a échoué.', 'error');
         } finally {
-          window.clearTimeout(timeout);
           button.disabled = false;
           button.textContent = 'Tester la connexion';
           refreshOverallStatus();
@@ -554,6 +611,72 @@
         }
       }
 
+      async function synchronizeSite() {
+        const button = $('synchronize');
+        button.disabled = true;
+        button.textContent = 'Synchronisation…';
+        setResult('sync-result', 'Vérification de la connexion et du dernier bloc…');
+        const network = networks[state.settings.network];
+        try {
+          if (window.ethereum) await readWalletState();
+          let chainHex;
+          let blockHex;
+          if (state.settings.rpcUrl) {
+            const rpcUrl = validateRpcUrl(state.settings.rpcUrl);
+            [chainHex, blockHex] = await Promise.all([
+              rpcRequest(rpcUrl, 'eth_chainId'),
+              rpcRequest(rpcUrl, 'eth_blockNumber')
+            ]);
+          } else if (window.ethereum && typeof window.ethereum.request === 'function') {
+            [chainHex, blockHex] = await Promise.all([
+              window.ethereum.request({ method: 'eth_chainId' }),
+              window.ethereum.request({ method: 'eth_blockNumber' })
+            ]);
+          } else {
+            setResult('sync-result', 'Aucun point RPC configuré. Tu peux entrer sur le site sans synchroniser ; utilise « Paramétrer » pour configurer une connexion.', 'warning');
+            return;
+          }
+
+          if (typeof chainHex !== 'string' || !/^0x[0-9a-f]+$/i.test(chainHex)) {
+            throw new Error('Réponse invalide : impossible de lire l’identifiant du réseau.');
+          }
+          if (typeof blockHex !== 'string' || !/^0x[0-9a-f]+$/i.test(blockHex)) {
+            throw new Error('Réponse invalide : impossible de lire le dernier bloc.');
+          }
+          const actualChainId = Number.parseInt(chainHex, 16);
+          if (actualChainId !== network.chainId) {
+            if (state.settings.rpcUrl) {
+              state.rpc = { tested: true, ok: false };
+              setStatus('rpc-status', 'rpc-status-label', 'Mauvais réseau', 'error');
+            }
+            throw new Error(`Le réseau connecté est la chaîne ${actualChainId}, pas ${network.name} (${network.chainId}).`);
+          }
+
+          state.sync.lastBlock = BigInt(blockHex).toString();
+          state.sync.syncedAt = new Date();
+          if (state.settings.rpcUrl) {
+            state.rpc = { tested: true, ok: true };
+            setStatus('rpc-status', 'rpc-status-label', 'Connecté', 'success');
+            setResult('rpc-result', `Connexion vérifiée : ${network.name} (chaîne ${actualChainId}).`, 'success');
+          }
+          if (state.wallet.account && !state.settings.rpcUrl) {
+            state.wallet.chainId = actualChainId;
+            state.wallet.balanceWei = null;
+            updateWalletNetworkMessage();
+          }
+          if (state.wallet.account && state.wallet.chainId === network.chainId) await refreshWalletBalance();
+          recordActivity('Site synchronisé', `${network.name} · bloc ${BigInt(blockHex).toLocaleString('fr-FR')}`);
+          setResult('sync-result', `Synchronisation réussie : ${network.name}, bloc ${BigInt(blockHex).toLocaleString('fr-FR')}.`, 'success');
+          refreshOverallStatus();
+        } catch (error) {
+          setResult('sync-result', error.message || 'La synchronisation a échoué.', 'error');
+          refreshOverallStatus();
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Synchroniser';
+        }
+      }
+
       async function connectWallet() {
         if (!window.ethereum || typeof window.ethereum.request !== 'function') {
           setResult('wallet-result', 'Aucun portefeuille EVM détecté. Installez MetaMask ou un portefeuille compatible, puis rechargez cette page.', 'error');
@@ -631,6 +754,8 @@
       }
 
       $('settings-form').addEventListener('submit', saveSettings);
+      $('enter-site').addEventListener('click', enterSite);
+      $('synchronize').addEventListener('click', synchronizeSite);
       $('test-rpc').addEventListener('click', testRpc);
       $('connect-wallet').addEventListener('click', connectWallet);
       $('switch-network').addEventListener('click', switchWalletNetwork);
@@ -667,7 +792,11 @@
           }
         });
       }
-      readWalletState();
+      try {
+        if (sessionStorage.getItem(ENTRY_KEY) === '1') enterSite();
+      } catch {
+        // The entry button remains available when session storage is disabled.
+      }
     })();
   </script>
 </body>
