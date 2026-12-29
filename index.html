@@ -1,0 +1,35 @@
+      <div class="item-box" style="border-color:${ok ? 'rgba(16,185,129,0.4)' : 'rgba(244,63,94,0.5)'};">
+        <div class="item-top">
+          <strong class="text-xs">${t.name}</strong>
+          <span class="badge ${ok ? 'badge-pos' : 'badge-neg'}">${ok ? 'PASS' : 'FAIL'}</span>
+        </div>
+        <div class="mono text-xs text-muted">${detail}</div>
+      </div>
+    `;
+  }).join('');
+
+  const badge = document.getElementById('test-badge');
+  badge.textContent = `${passed} / ${suite.length} PASS`;
+  badge.className = `badge ${passed === suite.length ? 'badge-pos' : 'badge-neg'}`;
+  showToast(`Tests terminés : ${passed}/${suite.length} verts`);
+}
+
+/* ============================================================================
+ * 9. INITIALISATION
+ * ============================================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  loadStorage();
+  if (!state.blockchain.length) createBlock({ genesis: true, pos: INDEX_POS, neg: INDEX_NEG, note: 'P7iconnect v2 Genesis Block' });
+  if (!state.accounts.length) createCloudAccount(false);
+  updateTransferPreview();
+  renderTransfers();
+  runOperatorIndexCycle();
+  renderAccounts();
+  renderBlockchain();
+  drawChart();
+  startLoop();
+  window.addEventListener('resize', drawChart);
+});
+</script>
+</body>
+</html>
