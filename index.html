@@ -37,6 +37,14 @@
     .intro { max-width: 670px; margin: 14px 0 30px; color: var(--muted); font-size: 16px; line-height: 1.65; }
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
     .card { border: 1px solid var(--line); border-radius: 18px; padding: 24px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px #0002; }
+    .nav { display: flex; gap: 18px; }
+    .nav a { color: #aab9cc; font-size: 13px; text-decoration: none; }
+    .nav a:hover, .nav a:focus-visible { color: var(--accent); }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; }
+    .summary-card { min-width: 0; border: 1px solid var(--line); border-radius: 15px; padding: 17px; background: #111c2e; }
+    .summary-label { color: var(--muted); font-size: 12px; }
+    .summary-value { margin-top: 9px; color: #f1f5f9; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+    .summary-detail { margin-top: 5px; color: #8292a8; font-size: 12px; overflow-wrap: anywhere; }
     .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
     h2 { margin: 0; color: #f1f5f9; font-size: 19px; letter-spacing: -.02em; }
     .card-desc { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
@@ -61,6 +69,12 @@
     .address { margin-top: 16px; border: 1px solid var(--line); border-radius: 11px; padding: 14px; background: #0b1423; }
     .address-label { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
     .address-value { color: #d9e6f6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; }
+    .activity-card { margin-top: 18px; }
+    .activity-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .activity-item { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0 2px; }
+    .activity-title { color: #dce7f4; font-size: 13px; font-weight: 650; }
+    .activity-detail, .activity-time { margin-top: 4px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .activity-time { flex: 0 0 auto; text-align: right; }
     .notice { grid-column: 1 / -1; display: flex; gap: 12px; border: 1px solid #34445d; border-radius: 14px; padding: 16px 18px; color: #aebdd0; font-size: 13px; line-height: 1.6; }
     .notice strong { color: #e2eaf5; }
     footer { margin-top: 26px; color: #708098; font-size: 12px; text-align: center; }
@@ -69,7 +83,10 @@
     @media (max-width: 720px) {
       .shell { width: min(100% - 24px, 540px); padding-top: 22px; }
       header { margin-bottom: 38px; }
+      header { flex-wrap: wrap; }
+      .nav { order: 3; width: 100%; }
       .grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .card { padding: 19px; }
       .notice { grid-column: auto; }
       .status { font-size: 11px; padding: 7px 9px; }
@@ -81,16 +98,45 @@
   <div class="shell">
     <header>
       <div class="brand"><span class="brand-mark" aria-hidden="true">P7</span><span>P7iconnect</span></div>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="#overview">Vue d’ensemble</a>
+        <a href="#settings">Réglages</a>
+      </nav>
       <div class="header-status" id="overall-status" data-kind="neutral" role="status"><span class="dot" aria-hidden="true"></span><span id="overall-label">À configurer</span></div>
     </header>
 
     <main>
-      <p class="eyebrow">Espace de configuration</p>
-      <h1>Réglages & connexions</h1>
-      <p class="intro">Configurez le réseau blockchain à utiliser, vérifiez son point d’accès, puis connectez votre portefeuille compatible. Vos réglages restent enregistrés dans ce navigateur.</p>
+      <p class="eyebrow">Espace personnel</p>
+      <h1>Tableau de bord</h1>
+      <p class="intro">Suivez votre portefeuille et l’état du réseau sélectionné. Les soldes sont lus directement depuis votre portefeuille ; aucun transfert n’est envoyé depuis cette page.</p>
+
+      <section id="overview" aria-label="Vue d’ensemble">
+        <div class="summary-grid">
+          <article class="summary-card">
+            <div class="summary-label">Réseau sélectionné</div>
+            <div class="summary-value" id="overview-network">Ethereum Mainnet</div>
+            <div class="summary-detail" id="overview-chain">Chaîne 1</div>
+          </article>
+          <article class="summary-card">
+            <div class="summary-label">Portefeuille</div>
+            <div class="summary-value" id="overview-wallet">Non connecté</div>
+            <div class="summary-detail" id="overview-wallet-detail">Connectez un portefeuille compatible</div>
+          </article>
+          <article class="summary-card">
+            <div class="summary-label">Solde natif</div>
+            <div class="summary-value" id="overview-balance">—</div>
+            <div class="summary-detail" id="overview-balance-detail">Disponible après connexion</div>
+          </article>
+          <article class="summary-card">
+            <div class="summary-label">Connexion RPC</div>
+            <div class="summary-value" id="overview-rpc">Non testée</div>
+            <div class="summary-detail" id="overview-rpc-detail">À configurer ci-dessous</div>
+          </article>
+        </div>
+      </section>
 
       <div class="grid">
-        <section class="card" aria-labelledby="network-title">
+        <section class="card" id="settings" aria-labelledby="network-title">
           <div class="card-head">
             <div>
               <h2 id="network-title">Réseau blockchain</h2>
@@ -138,12 +184,28 @@
             <div class="address-label">Adresse autorisée</div>
             <div class="address-value" id="wallet-address-value"></div>
           </div>
+          <div class="actions">
+            <button class="button secondary" id="refresh-balance" type="button" disabled>Actualiser le solde</button>
+          </div>
+          <div class="result" id="balance-result" role="status" aria-live="polite">Connectez un portefeuille pour lire le solde natif.</div>
           <div class="result" id="wallet-result" role="status" aria-live="polite">Aucun portefeuille détecté pour le moment.</div>
+        </section>
+
+        <section class="card activity-card" aria-labelledby="activity-title">
+          <div class="card-head">
+            <div>
+              <h2 id="activity-title">Activité de connexion</h2>
+              <p class="card-desc">Événements de cette session sur cet appareil. Ce n’est pas l’historique des transactions blockchain.</p>
+            </div>
+          </div>
+          <ul class="activity-list" id="activity-list">
+            <li class="activity-detail">Aucune activité pour le moment.</li>
+          </ul>
         </section>
 
         <aside class="notice">
           <span aria-hidden="true">ⓘ</span>
-          <span><strong>À savoir :</strong> cette page configure et vérifie les connexions uniquement. Elle ne conserve pas de fonds et n’envoie aucune transaction. Les réglages RPC sont locaux à votre navigateur ; ne saisissez pas de données sensibles sur un appareil partagé.</span>
+          <span><strong>À savoir :</strong> le solde natif est consulté en lecture seule depuis le portefeuille connecté. Les jetons et l’historique complet nécessitent un service d’indexation, qui n’est pas configuré. Cette page n’envoie aucune transaction et les réglages RPC restent locaux à votre navigateur.</span>
         </aside>
       </div>
     </main>
@@ -164,8 +226,9 @@
       };
       const state = {
         settings: { network: 'ethereum', rpcUrl: '' },
-        wallet: { account: '', chainId: null },
+        wallet: { account: '', chainId: null, balanceWei: null },
         rpc: { tested: false, ok: false },
+        activity: [],
         toastTimer: null
       };
       const $ = (id) => document.getElementById(id);
@@ -189,6 +252,79 @@
         $(labelId).textContent = message;
       }
 
+      function renderDashboard() {
+        const network = networks[state.settings.network];
+        $('overview-network').textContent = network.name;
+        $('overview-chain').textContent = `Chaîne ${network.chainId}`;
+        $('overview-wallet').textContent = state.wallet.account
+          ? `${state.wallet.account.slice(0, 6)}…${state.wallet.account.slice(-4)}`
+          : 'Non connecté';
+        $('overview-wallet-detail').textContent = state.wallet.account
+          ? state.wallet.chainId === network.chainId ? 'Portefeuille connecté au bon réseau' : `Réseau du portefeuille : ${state.wallet.chainId ?? 'inconnu'}`
+          : 'Connectez un portefeuille compatible';
+
+        if (!state.wallet.account) {
+          $('overview-balance').textContent = '—';
+          $('overview-balance-detail').textContent = 'Disponible après connexion';
+        } else if (state.wallet.chainId !== network.chainId) {
+          $('overview-balance').textContent = 'Réseau différent';
+          $('overview-balance-detail').textContent = `Sélectionnez ${network.name} dans le portefeuille`;
+        } else if (state.wallet.balanceWei !== null) {
+          const units = BigInt(state.wallet.balanceWei);
+          const divisor = 10n ** 18n;
+          const whole = units / divisor;
+          const fraction = (units % divisor).toString().padStart(18, '0').slice(0, 4).replace(/0+$/, '');
+          const symbol = state.settings.network === 'polygon' ? 'POL' : 'ETH';
+          $('overview-balance').textContent = `${whole}${fraction ? `,${fraction}` : ''} ${symbol}`;
+          $('overview-balance-detail').textContent = 'Solde natif · lecture seule';
+        } else {
+          $('overview-balance').textContent = 'À actualiser';
+          $('overview-balance-detail').textContent = 'Le solde n’a pas encore été lu';
+        }
+
+        $('overview-rpc').textContent = state.rpc.ok ? 'Connectée' : state.rpc.tested ? 'Échec' : 'Non testée';
+        $('overview-rpc-detail').textContent = state.rpc.ok
+          ? 'Point d’accès vérifié'
+          : state.settings.rpcUrl ? 'Testez le point d’accès RPC' : 'À configurer ci-dessous';
+        renderActivity();
+      }
+
+      function renderActivity() {
+        const list = $('activity-list');
+        list.replaceChildren();
+        if (!state.activity.length) {
+          const empty = document.createElement('li');
+          empty.className = 'activity-detail';
+          empty.textContent = 'Aucune activité pour le moment.';
+          list.append(empty);
+          return;
+        }
+        for (const item of state.activity) {
+          const row = document.createElement('li');
+          row.className = 'activity-item';
+          const text = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'activity-title';
+          title.textContent = item.title;
+          const detail = document.createElement('div');
+          detail.className = 'activity-detail';
+          detail.textContent = item.detail;
+          text.append(title, detail);
+          const time = document.createElement('time');
+          time.className = 'activity-time';
+          time.dateTime = item.date.toISOString();
+          time.textContent = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(item.date);
+          row.append(text, time);
+          list.append(row);
+        }
+      }
+
+      function recordActivity(title, detail) {
+        state.activity.unshift({ title, detail, date: new Date() });
+        state.activity = state.activity.slice(0, 8);
+        renderActivity();
+      }
+
       function refreshOverallStatus() {
         const configured = Boolean(state.settings.rpcUrl);
         const connected = Boolean(state.wallet.account);
@@ -205,6 +341,7 @@
           kind = 'neutral';
         }
         setStatus('overall-status', 'overall-label', label, kind);
+        renderDashboard();
       }
 
       function validateRpcUrl(rawValue) {
@@ -240,6 +377,7 @@
         }
         state.settings = { network, rpcUrl };
         state.rpc = { tested: false, ok: false };
+        recordActivity('Réglages enregistrés', networks[network].name);
         setStatus('rpc-status', 'rpc-status-label', rpcUrl ? 'À tester' : 'Non configuré');
         setResult('rpc-result', rpcUrl ? 'Réglages enregistrés sur cet appareil. Testez le point d’accès.' : 'Réseau enregistré. Ajoutez une URL RPC pour tester la connexion.');
         refreshOverallStatus();
@@ -286,6 +424,7 @@
           const selected = networks[network];
           if (actualId !== selected.chainId) {
             state.rpc = { tested: true, ok: false };
+            recordActivity('Réseau RPC incorrect', `Chaîne reçue : ${actualId} · attendu : ${selected.name}`);
             setStatus('rpc-status', 'rpc-status-label', 'Mauvais réseau', 'error');
             setResult('rpc-result', `Le point d’accès répond, mais il correspond à la chaîne ${actualId}, pas à ${selected.name} (${selected.chainId}).`, 'error');
           } else {
@@ -297,6 +436,7 @@
               throw new Error('Connexion vérifiée, mais le navigateur n’a pas pu enregistrer les réglages.');
             }
             state.rpc = { tested: true, ok: true };
+            recordActivity('Point d’accès RPC vérifié', selected.name);
             setStatus('rpc-status', 'rpc-status-label', 'Connecté', 'success');
             setResult('rpc-result', `Connexion vérifiée : ${selected.name} (chaîne ${actualId}). Les réglages sont enregistrés sur cet appareil.`, 'success');
           }
@@ -322,6 +462,7 @@
         const switchButton = $('switch-network');
         if (!state.wallet.account) {
           switchButton.hidden = true;
+          renderDashboard();
           return;
         }
         if (state.wallet.chainId === expected.chainId) {
@@ -333,6 +474,8 @@
           setStatus('wallet-status', 'wallet-status-label', 'Réseau différent', 'warning');
           switchButton.hidden = false;
         }
+        $('refresh-balance').disabled = state.wallet.chainId !== expected.chainId;
+        renderDashboard();
         refreshOverallStatus();
       }
 
@@ -345,10 +488,49 @@
         if (connected) {
           updateWalletNetworkMessage();
         } else {
+          state.wallet.balanceWei = null;
+          $('refresh-balance').disabled = true;
           setStatus('wallet-status', 'wallet-status-label', 'Non connecté');
           $('switch-network').hidden = true;
+          setResult('balance-result', 'Connectez un portefeuille pour lire le solde natif.');
           setResult('wallet-result', window.ethereum ? 'Portefeuille détecté. Connectez-le pour continuer.' : 'Aucun portefeuille détecté. Installez un portefeuille EVM compatible, puis rechargez cette page.');
           refreshOverallStatus();
+        }
+      }
+
+      async function refreshWalletBalance() {
+        const network = networks[state.settings.network];
+        if (!state.wallet.account || !window.ethereum) {
+          setResult('balance-result', 'Connectez un portefeuille pour lire le solde natif.', 'warning');
+          return;
+        }
+        if (state.wallet.chainId !== network.chainId) {
+          setResult('balance-result', `Changez le réseau du portefeuille pour ${network.name} avant de lire le solde.`, 'warning');
+          return;
+        }
+        const button = $('refresh-balance');
+        button.disabled = true;
+        button.textContent = 'Lecture en cours…';
+        setResult('balance-result', 'Lecture du solde natif depuis le portefeuille…');
+        try {
+          const result = await window.ethereum.request({
+            method: 'eth_getBalance',
+            params: [state.wallet.account, 'latest']
+          });
+          if (typeof result !== 'string' || !/^0x[0-9a-f]+$/i.test(result)) {
+            throw new Error('Réponse invalide reçue du portefeuille.');
+          }
+          state.wallet.balanceWei = BigInt(result).toString();
+          renderDashboard();
+          const symbol = state.settings.network === 'polygon' ? 'POL' : 'ETH';
+          setResult('balance-result', `Solde natif actualisé (${symbol}). La valeur est consultée en lecture seule.`, 'success');
+        } catch (error) {
+          state.wallet.balanceWei = null;
+          renderDashboard();
+          setResult('balance-result', error.message || 'Impossible de lire le solde depuis le portefeuille.', 'error');
+        } finally {
+          button.disabled = state.wallet.chainId !== networks[state.settings.network].chainId;
+          button.textContent = 'Actualiser le solde';
         }
       }
 
@@ -361,7 +543,12 @@
           ]);
           state.wallet.account = Array.isArray(accounts) && accounts.length ? accounts[0] : '';
           state.wallet.chainId = typeof chainHex === 'string' ? Number.parseInt(chainHex, 16) : null;
+          state.wallet.balanceWei = null;
           renderWallet();
+          if (state.wallet.account) {
+            recordActivity('Portefeuille détecté', `${state.wallet.account.slice(0, 6)}…${state.wallet.account.slice(-4)}`);
+            await refreshWalletBalance();
+          }
         } catch (error) {
           setResult('wallet-result', error.message || 'Impossible de lire l’état du portefeuille.', 'error');
         }
@@ -384,7 +571,10 @@
           const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
           state.wallet.account = accounts[0];
           state.wallet.chainId = Number.parseInt(chainHex, 16);
+          state.wallet.balanceWei = null;
           renderWallet();
+          recordActivity('Portefeuille connecté', `${accounts[0].slice(0, 6)}…${accounts[0].slice(-4)}`);
+          await refreshWalletBalance();
           showToast('Portefeuille connecté.');
         } catch (error) {
           const message = error.code === 4001
@@ -406,7 +596,10 @@
           });
           const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
           state.wallet.chainId = Number.parseInt(chainHex, 16);
+          state.wallet.balanceWei = null;
           updateWalletNetworkMessage();
+          await refreshWalletBalance();
+          recordActivity('Réseau du portefeuille modifié', network.name);
           showToast(`Réseau du portefeuille mis à jour : ${network.name}.`);
         } catch (error) {
           const message = error.code === 4902
@@ -441,11 +634,16 @@
       $('test-rpc').addEventListener('click', testRpc);
       $('connect-wallet').addEventListener('click', connectWallet);
       $('switch-network').addEventListener('click', switchWalletNetwork);
+      $('refresh-balance').addEventListener('click', refreshWalletBalance);
       $('network').addEventListener('change', () => {
         state.settings = { ...state.settings, network: $('network').value };
         state.rpc = { tested: false, ok: false };
+        state.wallet.balanceWei = null;
         setStatus('rpc-status', 'rpc-status-label', state.settings.rpcUrl ? 'À tester' : 'Non configuré');
         updateWalletNetworkMessage();
+        if (state.wallet.account && state.wallet.chainId === networks[state.settings.network].chainId) {
+          refreshWalletBalance();
+        }
       });
 
       loadSettings();
@@ -453,13 +651,23 @@
       if (window.ethereum && typeof window.ethereum.on === 'function') {
         window.ethereum.on('accountsChanged', (accounts) => {
           state.wallet.account = Array.isArray(accounts) && accounts.length ? accounts[0] : '';
+          state.wallet.balanceWei = null;
           renderWallet();
+          if (state.wallet.account) {
+            recordActivity('Compte du portefeuille modifié', `${state.wallet.account.slice(0, 6)}…${state.wallet.account.slice(-4)}`);
+            refreshWalletBalance();
+          }
         });
         window.ethereum.on('chainChanged', (chainHex) => {
           state.wallet.chainId = typeof chainHex === 'string' ? Number.parseInt(chainHex, 16) : null;
-          if (state.wallet.account) updateWalletNetworkMessage();
+          state.wallet.balanceWei = null;
+          if (state.wallet.account) {
+            updateWalletNetworkMessage();
+            if (state.wallet.chainId === networks[state.settings.network].chainId) refreshWalletBalance();
+          }
         });
       }
+      readWalletState();
     })();
   </script>
 </body>
