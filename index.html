@@ -1,35 +1,466 @@
-      <div class="item-box" style="border-color:${ok ? 'rgba(16,185,129,0.4)' : 'rgba(244,63,94,0.5)'};">
-        <div class="item-top">
-          <strong class="text-xs">${t.name}</strong>
-          <span class="badge ${ok ? 'badge-pos' : 'badge-neg'}">${ok ? 'PASS' : 'FAIL'}</span>
-        </div>
-        <div class="mono text-xs text-muted">${detail}</div>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Configurez votre réseau et connectez votre portefeuille à P7iconnect.">
+  <link rel="icon" href="data:,">
+  <title>P7iconnect — Réglages & connexions</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1220;
+      color: #e5edf8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #91a1b8;
+      --line: #26344a;
+      --panel: #111c2e;
+      --accent: #5eead4;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at 80% 0%, #153048 0, #0b1220 42rem); }
+    button, input, select { font: inherit; }
+    .shell { width: min(1060px, calc(100% - 36px)); margin: 0 auto; padding: 36px 0 60px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 12px; color: #f5f8fc; font-weight: 750; letter-spacing: .02em; }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #2dd4bf, #3b82f6); color: #07131e; font-weight: 900; }
+    .header-status, .status { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; color: var(--muted); font-size: 13px; }
+    .dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #718096; }
+    .status[data-kind="success"] .dot, .header-status[data-kind="success"] .dot { background: #34d399; box-shadow: 0 0 12px #34d39980; }
+    .status[data-kind="error"] .dot, .header-status[data-kind="error"] .dot { background: #fb7185; }
+    .status[data-kind="warning"] .dot, .header-status[data-kind="warning"] .dot { background: #fbbf24; }
+    .eyebrow { margin: 0 0 10px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; color: #f8fafc; font-size: clamp(30px, 5vw, 44px); letter-spacing: -.04em; }
+    .intro { max-width: 670px; margin: 14px 0 30px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 18px; padding: 24px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px #0002; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    h2 { margin: 0; color: #f1f5f9; font-size: 19px; letter-spacing: -.02em; }
+    .card-desc { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .status { white-space: nowrap; }
+    .field { margin: 18px 0; }
+    label { display: block; margin-bottom: 8px; color: #c7d2e2; font-size: 13px; font-weight: 650; }
+    input, select { display: block; width: 100%; min-height: 46px; border: 1px solid #34445d; border-radius: 10px; outline: none; padding: 0 13px; background: #0b1423; color: #e5edf8; }
+    input:focus, select:focus { border-color: #5eead4; box-shadow: 0 0 0 3px #5eead41c; }
+    input::placeholder { color: #65758c; }
+    .hint { margin: 8px 0 0; color: #8292a8; font-size: 12px; line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .button { display: inline-flex; min-height: 43px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 10px; padding: 0 16px; cursor: pointer; font-weight: 700; transition: transform .15s ease, background .15s ease; }
+    .button:hover { transform: translateY(-1px); }
+    .button:focus-visible { outline: 3px solid #5eead466; outline-offset: 2px; }
+    .primary { background: var(--accent); color: #07211f; }
+    .secondary { border-color: #34445d; background: #152237; color: #dce7f4; }
+    .button[hidden] { display: none; }
+    .result { min-height: 42px; margin-top: 18px; border-radius: 10px; padding: 11px 12px; background: #0b1423; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .result[data-kind="success"] { color: #6ee7b7; }
+    .result[data-kind="error"] { color: #fda4af; }
+    .result[data-kind="warning"] { color: #fcd34d; }
+    .address { margin-top: 16px; border: 1px solid var(--line); border-radius: 11px; padding: 14px; background: #0b1423; }
+    .address-label { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+    .address-value { color: #d9e6f6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; }
+    .notice { grid-column: 1 / -1; display: flex; gap: 12px; border: 1px solid #34445d; border-radius: 14px; padding: 16px 18px; color: #aebdd0; font-size: 13px; line-height: 1.6; }
+    .notice strong { color: #e2eaf5; }
+    footer { margin-top: 26px; color: #708098; font-size: 12px; text-align: center; }
+    .toast { position: fixed; right: 20px; bottom: 20px; max-width: min(420px, calc(100% - 40px)); border: 1px solid #34445d; border-radius: 12px; padding: 13px 16px; background: #17243a; color: #e5edf8; box-shadow: 0 12px 35px #0005; }
+    .toast[hidden] { display: none; }
+    @media (max-width: 720px) {
+      .shell { width: min(100% - 24px, 540px); padding-top: 22px; }
+      header { margin-bottom: 38px; }
+      .grid { grid-template-columns: 1fr; }
+      .card { padding: 19px; }
+      .notice { grid-column: auto; }
+      .status { font-size: 11px; padding: 7px 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">P7</span><span>P7iconnect</span></div>
+      <div class="header-status" id="overall-status" data-kind="neutral" role="status"><span class="dot" aria-hidden="true"></span><span id="overall-label">À configurer</span></div>
+    </header>
+
+    <main>
+      <p class="eyebrow">Espace de configuration</p>
+      <h1>Réglages & connexions</h1>
+      <p class="intro">Configurez le réseau blockchain à utiliser, vérifiez son point d’accès, puis connectez votre portefeuille compatible. Vos réglages restent enregistrés dans ce navigateur.</p>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="network-title">
+          <div class="card-head">
+            <div>
+              <h2 id="network-title">Réseau blockchain</h2>
+              <p class="card-desc">Renseignez votre URL RPC pour vérifier la connexion au réseau choisi.</p>
+            </div>
+            <div class="status" id="rpc-status" data-kind="neutral" role="status"><span class="dot" aria-hidden="true"></span><span id="rpc-status-label">Non testé</span></div>
+          </div>
+          <form id="settings-form">
+            <div class="field">
+              <label for="network">Réseau</label>
+              <select id="network" name="network">
+                <option value="ethereum">Ethereum Mainnet</option>
+                <option value="sepolia">Sepolia (test)</option>
+                <option value="polygon">Polygon PoS</option>
+                <option value="base">Base</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rpc-url">URL du point d’accès RPC</label>
+              <input id="rpc-url" name="rpc-url" type="url" inputmode="url" autocomplete="url" placeholder="https://votre-fournisseur.example/rpc" spellcheck="false">
+              <p class="hint">Utilisez l’URL HTTPS fournie par votre opérateur RPC. Elle est enregistrée uniquement dans le stockage local de ce navigateur.</p>
+            </div>
+            <div class="actions">
+              <button class="button primary" type="submit">Enregistrer les réglages</button>
+              <button class="button secondary" id="test-rpc" type="button">Tester la connexion</button>
+            </div>
+          </form>
+          <div class="result" id="rpc-result" role="status" aria-live="polite">Ajoutez une URL RPC puis testez la connexion.</div>
+        </section>
+
+        <section class="card" aria-labelledby="wallet-title">
+          <div class="card-head">
+            <div>
+              <h2 id="wallet-title">Portefeuille</h2>
+              <p class="card-desc">Connectez un portefeuille EVM installé dans votre navigateur, comme MetaMask.</p>
+            </div>
+            <div class="status" id="wallet-status" data-kind="neutral" role="status"><span class="dot" aria-hidden="true"></span><span id="wallet-status-label">Non connecté</span></div>
+          </div>
+          <p class="card-desc">La connexion demande votre autorisation dans le portefeuille. P7iconnect ne demande ni phrase de récupération ni clé privée.</p>
+          <div class="actions">
+            <button class="button primary" id="connect-wallet" type="button">Connecter le portefeuille</button>
+            <button class="button secondary" id="switch-network" type="button" hidden>Changer de réseau</button>
+          </div>
+          <div class="address" id="wallet-address" hidden>
+            <div class="address-label">Adresse autorisée</div>
+            <div class="address-value" id="wallet-address-value"></div>
+          </div>
+          <div class="result" id="wallet-result" role="status" aria-live="polite">Aucun portefeuille détecté pour le moment.</div>
+        </section>
+
+        <aside class="notice">
+          <span aria-hidden="true">ⓘ</span>
+          <span><strong>À savoir :</strong> cette page configure et vérifie les connexions uniquement. Elle ne conserve pas de fonds et n’envoie aucune transaction. Les réglages RPC sont locaux à votre navigateur ; ne saisissez pas de données sensibles sur un appareil partagé.</span>
+        </aside>
       </div>
-    `;
-  }).join('');
+    </main>
+    <footer>P7iconnect · Connexions sécurisées, autorisées par vous</footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  const badge = document.getElementById('test-badge');
-  badge.textContent = `${passed} / ${suite.length} PASS`;
-  badge.className = `badge ${passed === suite.length ? 'badge-pos' : 'badge-neg'}`;
-  showToast(`Tests terminés : ${passed}/${suite.length} verts`);
-}
+  <script>
+    (() => {
+      'use strict';
 
-/* ============================================================================
- * 9. INITIALISATION
- * ============================================================================ */
-window.addEventListener('DOMContentLoaded', () => {
-  loadStorage();
-  if (!state.blockchain.length) createBlock({ genesis: true, pos: INDEX_POS, neg: INDEX_NEG, note: 'P7iconnect v2 Genesis Block' });
-  if (!state.accounts.length) createCloudAccount(false);
-  updateTransferPreview();
-  renderTransfers();
-  runOperatorIndexCycle();
-  renderAccounts();
-  renderBlockchain();
-  drawChart();
-  startLoop();
-  window.addEventListener('resize', drawChart);
-});
-</script>
+      const STORAGE_KEY = 'p7iconnect.settings.v1';
+      const networks = {
+        ethereum: { name: 'Ethereum Mainnet', chainId: 1, hex: '0x1' },
+        sepolia: { name: 'Sepolia', chainId: 11155111, hex: '0xaa36a7' },
+        polygon: { name: 'Polygon PoS', chainId: 137, hex: '0x89' },
+        base: { name: 'Base', chainId: 8453, hex: '0x2105' }
+      };
+      const state = {
+        settings: { network: 'ethereum', rpcUrl: '' },
+        wallet: { account: '', chainId: null },
+        rpc: { tested: false, ok: false },
+        toastTimer: null
+      };
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(message) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.hidden = false;
+        window.clearTimeout(state.toastTimer);
+        state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 4200);
+      }
+
+      function setResult(id, message, kind = 'neutral') {
+        const result = $(id);
+        result.textContent = message;
+        result.dataset.kind = kind;
+      }
+
+      function setStatus(id, labelId, message, kind = 'neutral') {
+        $(id).dataset.kind = kind;
+        $(labelId).textContent = message;
+      }
+
+      function refreshOverallStatus() {
+        const configured = Boolean(state.settings.rpcUrl);
+        const connected = Boolean(state.wallet.account);
+        let label = 'À configurer';
+        let kind = 'neutral';
+        if (connected && state.rpc.ok) {
+          label = 'Portefeuille et réseau connectés';
+          kind = 'success';
+        } else if (connected || state.rpc.ok) {
+          label = 'Connexion partielle';
+          kind = 'warning';
+        } else if (configured) {
+          label = 'Configuration enregistrée';
+          kind = 'neutral';
+        }
+        setStatus('overall-status', 'overall-label', label, kind);
+      }
+
+      function validateRpcUrl(rawValue) {
+        let url;
+        try {
+          url = new URL(rawValue.trim());
+        } catch {
+          throw new Error('Saisissez une URL RPC valide.');
+        }
+        if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) {
+          throw new Error('L’URL doit utiliser HTTPS (HTTP est autorisé uniquement en local).');
+        }
+        if (url.username || url.password) {
+          throw new Error('Retirez les identifiants intégrés à l’URL avant de continuer.');
+        }
+        return url.toString();
+      }
+
+      function saveSettings(event) {
+        event.preventDefault();
+        const network = $('network').value;
+        if (!Object.hasOwn(networks, network)) {
+          setResult('rpc-result', 'Sélectionnez un réseau valide.', 'error');
+          return;
+        }
+        let rpcUrl;
+        try {
+          rpcUrl = $('rpc-url').value.trim() ? validateRpcUrl($('rpc-url').value) : '';
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ network, rpcUrl }));
+        } catch (error) {
+          setResult('rpc-result', error.message || 'Impossible d’enregistrer les réglages.', 'error');
+          return;
+        }
+        state.settings = { network, rpcUrl };
+        state.rpc = { tested: false, ok: false };
+        setStatus('rpc-status', 'rpc-status-label', rpcUrl ? 'À tester' : 'Non configuré');
+        setResult('rpc-result', rpcUrl ? 'Réglages enregistrés sur cet appareil. Testez le point d’accès.' : 'Réseau enregistré. Ajoutez une URL RPC pour tester la connexion.');
+        refreshOverallStatus();
+        updateWalletNetworkMessage();
+        showToast('Réglages enregistrés sur cet appareil.');
+      }
+
+      async function testRpc() {
+        const network = $('network').value;
+        if (!Object.hasOwn(networks, network)) {
+          setResult('rpc-result', 'Sélectionnez un réseau valide.', 'error');
+          return;
+        }
+        let rpcUrl;
+        try {
+          rpcUrl = validateRpcUrl($('rpc-url').value);
+        } catch (error) {
+          setStatus('rpc-status', 'rpc-status-label', 'Erreur', 'error');
+          setResult('rpc-result', error.message, 'error');
+          return;
+        }
+
+        const button = $('test-rpc');
+        button.disabled = true;
+        button.textContent = 'Test en cours…';
+        setStatus('rpc-status', 'rpc-status-label', 'Connexion…', 'warning');
+        setResult('rpc-result', 'Vérification du réseau…');
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        try {
+          const response = await fetch(rpcUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }),
+            signal: controller.signal
+          });
+          if (!response.ok) throw new Error(`Le serveur RPC répond avec le statut HTTP ${response.status}.`);
+          const payload = await response.json();
+          if (payload.error) throw new Error(payload.error.message || 'Le fournisseur RPC a refusé la requête.');
+          if (typeof payload.result !== 'string' || !/^0x[0-9a-f]+$/i.test(payload.result)) {
+            throw new Error('Réponse RPC invalide : eth_chainId est absent.');
+          }
+          const actualId = Number.parseInt(payload.result, 16);
+          const selected = networks[network];
+          if (actualId !== selected.chainId) {
+            state.rpc = { tested: true, ok: false };
+            setStatus('rpc-status', 'rpc-status-label', 'Mauvais réseau', 'error');
+            setResult('rpc-result', `Le point d’accès répond, mais il correspond à la chaîne ${actualId}, pas à ${selected.name} (${selected.chainId}).`, 'error');
+          } else {
+            state.settings = { network, rpcUrl };
+            $('rpc-url').value = rpcUrl;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+            } catch {
+              throw new Error('Connexion vérifiée, mais le navigateur n’a pas pu enregistrer les réglages.');
+            }
+            state.rpc = { tested: true, ok: true };
+            setStatus('rpc-status', 'rpc-status-label', 'Connecté', 'success');
+            setResult('rpc-result', `Connexion vérifiée : ${selected.name} (chaîne ${actualId}). Les réglages sont enregistrés sur cet appareil.`, 'success');
+          }
+        } catch (error) {
+          state.rpc = { tested: true, ok: false };
+          setStatus('rpc-status', 'rpc-status-label', 'Échec', 'error');
+          const message = error.name === 'AbortError'
+            ? 'Délai dépassé (10 s). Vérifiez l’URL et la disponibilité de votre fournisseur RPC.'
+            : error instanceof TypeError
+              ? 'Connexion impossible. Vérifiez l’URL et que le fournisseur autorise les requêtes depuis ce site (CORS).'
+              : error.message || 'La connexion RPC a échoué.';
+          setResult('rpc-result', message, 'error');
+        } finally {
+          window.clearTimeout(timeout);
+          button.disabled = false;
+          button.textContent = 'Tester la connexion';
+          refreshOverallStatus();
+        }
+      }
+
+      function updateWalletNetworkMessage() {
+        const expected = networks[state.settings.network];
+        const switchButton = $('switch-network');
+        if (!state.wallet.account) {
+          switchButton.hidden = true;
+          return;
+        }
+        if (state.wallet.chainId === expected.chainId) {
+          setResult('wallet-result', `Portefeuille connecté sur ${expected.name}.`, 'success');
+          setStatus('wallet-status', 'wallet-status-label', 'Connecté', 'success');
+          switchButton.hidden = true;
+        } else {
+          setResult('wallet-result', `Le portefeuille est sur la chaîne ${state.wallet.chainId ?? 'inconnue'} ; le réseau sélectionné est ${expected.name}.`, 'warning');
+          setStatus('wallet-status', 'wallet-status-label', 'Réseau différent', 'warning');
+          switchButton.hidden = false;
+        }
+        refreshOverallStatus();
+      }
+
+      function renderWallet() {
+        const connected = Boolean(state.wallet.account);
+        $('wallet-address').hidden = !connected;
+        $('wallet-address-value').textContent = state.wallet.account || '';
+        $('connect-wallet').textContent = connected ? 'Portefeuille connecté' : 'Connecter le portefeuille';
+        $('connect-wallet').disabled = connected;
+        if (connected) {
+          updateWalletNetworkMessage();
+        } else {
+          setStatus('wallet-status', 'wallet-status-label', 'Non connecté');
+          $('switch-network').hidden = true;
+          setResult('wallet-result', window.ethereum ? 'Portefeuille détecté. Connectez-le pour continuer.' : 'Aucun portefeuille détecté. Installez un portefeuille EVM compatible, puis rechargez cette page.');
+          refreshOverallStatus();
+        }
+      }
+
+      async function readWalletState() {
+        if (!window.ethereum) return;
+        try {
+          const [accounts, chainHex] = await Promise.all([
+            window.ethereum.request({ method: 'eth_accounts' }),
+            window.ethereum.request({ method: 'eth_chainId' })
+          ]);
+          state.wallet.account = Array.isArray(accounts) && accounts.length ? accounts[0] : '';
+          state.wallet.chainId = typeof chainHex === 'string' ? Number.parseInt(chainHex, 16) : null;
+          renderWallet();
+        } catch (error) {
+          setResult('wallet-result', error.message || 'Impossible de lire l’état du portefeuille.', 'error');
+        }
+      }
+
+      async function connectWallet() {
+        if (!window.ethereum || typeof window.ethereum.request !== 'function') {
+          setResult('wallet-result', 'Aucun portefeuille EVM détecté. Installez MetaMask ou un portefeuille compatible, puis rechargez cette page.', 'error');
+          setStatus('wallet-status', 'wallet-status-label', 'Indisponible', 'error');
+          return;
+        }
+        const button = $('connect-wallet');
+        button.disabled = true;
+        setResult('wallet-result', 'Confirmez la connexion dans votre portefeuille…');
+        try {
+          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+          if (!Array.isArray(accounts) || !accounts.length) {
+            throw new Error('Aucun compte n’a été autorisé.');
+          }
+          const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+          state.wallet.account = accounts[0];
+          state.wallet.chainId = Number.parseInt(chainHex, 16);
+          renderWallet();
+          showToast('Portefeuille connecté.');
+        } catch (error) {
+          const message = error.code === 4001
+            ? 'Connexion refusée dans le portefeuille.'
+            : error.message || 'La connexion au portefeuille a échoué.';
+          setResult('wallet-result', message, error.code === 4001 ? 'warning' : 'error');
+        } finally {
+          button.disabled = Boolean(state.wallet.account);
+        }
+      }
+
+      async function switchWalletNetwork() {
+        if (!window.ethereum || !state.wallet.account) return;
+        const network = networks[state.settings.network];
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: network.hex }]
+          });
+          const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+          state.wallet.chainId = Number.parseInt(chainHex, 16);
+          updateWalletNetworkMessage();
+          showToast(`Réseau du portefeuille mis à jour : ${network.name}.`);
+        } catch (error) {
+          const message = error.code === 4902
+            ? 'Ce réseau n’est pas ajouté à votre portefeuille. Ajoutez-le depuis les réglages du portefeuille puis réessayez.'
+            : error.code === 4001
+              ? 'Changement de réseau refusé dans le portefeuille.'
+              : error.message || 'Impossible de changer le réseau du portefeuille.';
+          setResult('wallet-result', message, error.code === 4001 ? 'warning' : 'error');
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return;
+          const parsed = JSON.parse(saved);
+          if (!parsed || !Object.hasOwn(networks, parsed.network) || typeof parsed.rpcUrl !== 'string') {
+            throw new Error('Format de réglages invalide.');
+          }
+          state.settings = { network: parsed.network, rpcUrl: parsed.rpcUrl };
+          $('network').value = parsed.network;
+          $('rpc-url').value = parsed.rpcUrl;
+          setStatus('rpc-status', 'rpc-status-label', parsed.rpcUrl ? 'À tester' : 'Non configuré');
+          setResult('rpc-result', parsed.rpcUrl ? 'Réglages chargés. Testez à nouveau la connexion pour vérifier le point d’accès.' : 'Aucune URL RPC enregistrée.');
+          refreshOverallStatus();
+        } catch (error) {
+          setResult('rpc-result', `Impossible de lire les réglages enregistrés : ${error.message}`, 'error');
+        }
+      }
+
+      $('settings-form').addEventListener('submit', saveSettings);
+      $('test-rpc').addEventListener('click', testRpc);
+      $('connect-wallet').addEventListener('click', connectWallet);
+      $('switch-network').addEventListener('click', switchWalletNetwork);
+      $('network').addEventListener('change', () => {
+        state.settings = { ...state.settings, network: $('network').value };
+        state.rpc = { tested: false, ok: false };
+        setStatus('rpc-status', 'rpc-status-label', state.settings.rpcUrl ? 'À tester' : 'Non configuré');
+        updateWalletNetworkMessage();
+      });
+
+      loadSettings();
+      renderWallet();
+      if (window.ethereum && typeof window.ethereum.on === 'function') {
+        window.ethereum.on('accountsChanged', (accounts) => {
+          state.wallet.account = Array.isArray(accounts) && accounts.length ? accounts[0] : '';
+          renderWallet();
+        });
+        window.ethereum.on('chainChanged', (chainHex) => {
+          state.wallet.chainId = typeof chainHex === 'string' ? Number.parseInt(chainHex, 16) : null;
+          if (state.wallet.account) updateWalletNetworkMessage();
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
